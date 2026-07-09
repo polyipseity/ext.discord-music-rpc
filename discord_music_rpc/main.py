@@ -74,11 +74,15 @@ class MusicTracker:
                 except pypresence.exceptions.DiscordError as e:
                     logger.warning(e)
                     time.sleep(1)
-
-                self.discord_rpc.close()
-                logger.debug("Closed Discord RPC")
-
-                self.music_sources.stop()
+                except (ConnectionRefusedError, OSError):
+                    logger.warning(
+                        "Failed to connect to Discord RPC, is Discord open?"
+                    )
+                    time.sleep(5)
+                finally:
+                    self.discord_rpc.close()
+                    logger.debug("Closed Discord RPC")
+                    self.music_sources.stop()
             except Exception as e:
                 logger.error(f"Unexpected error in main loop: {e}")
                 time.sleep(5)
