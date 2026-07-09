@@ -18,6 +18,7 @@ class SpotifySource(BaseSource):
         return "https://storage.googleapis.com/pr-newsroom-wp/1/2023/05/Spotify_Primary_Logo_RGB_Green.png"
 
     def initialize_client(self):
+        self.client = None
         if (
             not self.config.spotify.client_id
             or not self.config.spotify.client_secret
