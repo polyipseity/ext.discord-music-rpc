@@ -104,15 +104,15 @@ class MusicSourceManager:
         # Sources ordered by priority (highest to lowest)
         self.sources: list[BaseSource] = []
 
-        if config.spotify.enabled:
+        if config.spotify.enabled and config.spotify.client_id and config.spotify.client_secret:
             self.sources.append(
                 SpotifySource(config, 2)
             )  # highest priority (has progress info)
 
-        if config.plex.enabled:
+        if config.plex.enabled and config.plex.server_url and config.plex.token:
             self.sources.append(PlexSource(config))
 
-        if config.lastfm.enabled:
+        if config.lastfm.enabled and config.lastfm.username and config.lastfm.api_key:
             self.sources.append(LastFmSource(config))
 
         for source in self.sources:
