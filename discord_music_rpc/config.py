@@ -1,4 +1,5 @@
 import logging
+import os
 from pathlib import Path
 
 import yaml
@@ -101,6 +102,9 @@ class Config(BaseModel):
         return self.model_dump()
 
     def save(self, path: Path = CFG_PATH):
+        if path.exists() and not os.access(path, os.W_OK):
+            logger.debug("Config file is not writable, skipping save.")
+            return
         with path.open("w") as f:
             yaml.dump(self.dump(), f, Dumper=utils.PrettyDumper, sort_keys=False)
 
