@@ -1,5 +1,4 @@
 import logging
-import os
 from pathlib import Path
 
 import yaml
@@ -102,35 +101,51 @@ class Config(BaseModel):
         return self.model_dump()
 
     def save(self, path: Path = CFG_PATH):
-        if path.exists() and not os.access(path, os.W_OK):
-            logger.debug("Config file is not writable, skipping save.")
-            return
         with path.open("w") as f:
             yaml.dump(self.dump(), f, Dumper=utils.PrettyDumper, sort_keys=False)
 
+    def migrate(self, path: Path = CFG_PATH):
+        raw = _read_raw(path)
+        if raw != self.dump():
+            try:
+                self.save(path)
+            except PermissionError:
+                logger.info("Config file is read-only, new defaults not persisted.")
+
     @staticmethod
     def load(path: Path = CFG_PATH):
-        if not path.exists() or path.stat().st_size == 0:
-            Config().save()
+        return Config(**_read_raw(path))
 
+
+def _read_raw(path: Path) -> dict:
+    try:
         with path.open("r") as f:
-            yaml_data = yaml.safe_load(f)
+            data = yaml.safe_load(f)
+    except FileNotFoundError:
+        return {}
+    if not data:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError("YAML data is not a dictionary")
+    return data
 
-            if not isinstance(yaml_data, dict):
-                raise ValueError("YAML data is not a dictionary")
 
-            return Config(**yaml_data)
+_last_stat: tuple[int, int] | None = None
+_cached_config: Config | None = None
 
 
 def load_config():
-    config = Config.load()
-
+    global _last_stat, _cached_config
     try:
-        # config might be missing or have extra variables, save after validating
-        # todo: i know if you just created a config for the first time this will save pointlessly but idc
-        config.save()
-    except:
-        logger.info("Failed to save config")
-        pass
-
+        s = CFG_PATH.stat()
+    except FileNotFoundError:
+        stat = None
+    else:
+        stat = (s.st_mtime_ns, s.st_size)
+    if stat == _last_stat and _cached_config is not None:
+        return _cached_config
+    _last_stat = stat
+    config = Config.load()
+    config.migrate()
+    _cached_config = config
     return config
